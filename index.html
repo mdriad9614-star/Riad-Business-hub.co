@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RIAD Business Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0A0A0A;
+      --surface: #171717;
+      --text-main: #EDEDED;
+      --text-muted: #888888;
+      --accent: #D4AF37;
+      --accent-dim: rgba(212, 175, 55, 0.1);
+      --border: rgba(255, 255, 255, 0.08);
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'Manrope', sans-serif;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--bg); color:var(--text-main); font-family:var(--font-body); -webkit-font-smoothing:antialiased; }
+    ::-webkit-scrollbar { width:6px; }
+    ::-webkit-scrollbar-track { background:var(--bg); }
+    ::-webkit-scrollbar-thumb { background:#333; border-radius:3px; }
+
+    .screen { display:none; min-height:100vh; }
+    .screen.active { display:flex; }
+
+    @keyframes fadeIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-8px)} 40%,80%{transform:translateX(8px)} }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    @keyframes cardGlow { 0%,100%{box-shadow:0 0 0 rgba(212,175,55,0)} 50%{box-shadow:0 0 30px rgba(212,175,55,0.15)} }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    @keyframes slideUp { from{opacity:0;transform:translateY(40px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes toastIn { from{transform:translateY(100px);opacity:0} to{transform:translateY(0);opacity:1} }
+    @keyframes toastOut { from{opacity:1} to{opacity:0;transform:translateY(20px)} }
+
+    .fade-in { animation: fadeIn 0.8s var(--ease) forwards; }
+    .shake { animation: shake 0.5s ease; }
+    .card-glow { animation: cardGlow 3s ease infinite; }
+    .float-anim { animation: float 3s ease-in-out infinite; }
+
+    .option-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      cursor: pointer;
+      transition: all 0.5s var(--ease);
+      position: relative;
+      overflow: hidden;
+    }
+    .option-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(212,175,55,0.05), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    .option-card:hover {
+      border-color: rgba(212,175,55,0.3);
+      transform: translateY(-4px);
+    }
+    .option-card:hover::before { opacity:1; }
+
+    .prompt-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      transition: all 0.3s var(--ease);
+      cursor: pointer;
+      position: relative;
+    }
+    .prompt-item:hover {
+      border-color: rgba(212,175,55,0.25);
+      background: rgba(23,23,23,0.8);
+    }
+    .prompt-item .copy-btn {
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .prompt-item:hover .copy-btn { opacity:1; }
+
+    .password-input {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 20px;
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.3s;
+      width: 100%;
+    }
+    .password-input:focus { border-color: var(--accent); }
+    .password-input.error { border-color: #ef4444; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.875rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 14px 32px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s var(--ease);
+    }
+    .btn-primary:hover { transform:scale(1.03); box-shadow:0 0 25px rgba(212,175,55,0.3); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.3s var(--ease);
+    }
+    .btn-ghost:hover { color:var(--text-main); border-color:rgba(255,255,255,0.2); }
+
+    #carCanvas { width:100%; height:100%; display:block; border-radius:16px; }
+
+    .toast {
+      position:fixed; bottom:30px; left:50%; transform:translateX(-50%);
+      padding:12px 24px; border-radius:12px; z-index:9999;
+      background:var(--surface); border:1px solid var(--border);
+      font-size:14px; font-weight:500; display:none;
+    }
+    .toast.show { display:block; animation:toastIn 0.4s var(--ease) forwards; }
+    .toast.hide { animation:toastOut 0.3s ease forwards; }
+
+    .back-btn {
+      display:inline-flex; align-items:center; gap:8px;
+      color:var(--text-muted); font-size:0.8rem; font-weight:600;
+      letter-spacing:0.08em; text-transform:uppercase;
+      cursor:pointer; transition:color 0.3s; background:none; border:none;
+      font-family:var(--font-body); padding:8px 0;
+    }
+    .back-btn:hover { color:var(--accent); }
+
+    .search-box {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:12px; padding:12px 16px; color:var(--text-main);
+      font-family:var(--font-body); font-size:14px; outline:none;
+      width:100%; transition:border-color 0.3s;
+    }
+    .search-box:focus { border-color:var(--accent); }
+
+    .counter-badge {
+      background:var(--accent-dim); color:var(--accent);
+      font-size:0.7rem; font-weight:700; padding:2px 8px;
+      border-radius:20px; letter-spacing:0.05em;
+    }
+
+    @media(max-width:768px) {
+      .option-card { padding:1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ==================== PASSWORD SCREEN ==================== -->
+<div id="passwordScreen" class="screen active flex-col items-center justify-center px-4">
+  <div class="text-center fade-in" style="max-width:400px;">
+    <div class="mb-6 float-anim">
+      <iconify-icon icon="ri:lock-2-line" width="48" style="color:var(--accent);"></iconify-icon>
+    </div>
+    <h1 style="font-family:var(--font-display); font-size:clamp(1.8rem,5vw,2.5rem); font-weight:700; letter-spacing:-0.02em; line-height:1.1;" class="mb-3">
+      RIAD<br><span style="color:var(--accent);">Business Hub</span>
+    </h1>
+    <p class="mb-8" style="color:var(--text-muted); font-size:0.9rem; line-height:1.6;">Enter your access password to continue</p>
+    <div class="space-y-4">
+      <div id="passwordWrapper">
+        <input type="password" id="passwordInput" class="password-input text-center" placeholder="Enter password" autocomplete="off">
+      </div>
+      <button class="btn-primary w-full" onclick="checkPassword()">Unlock Access</button>
+      <p id="passwordError" class="text-sm" style="color:#ef4444; display:none;">Incorrect password. Try again.</p>
+    </div>
+    <p class="mt-8" style="color:#444; font-size:0.7rem; letter-spacing:0.1em; text-transform:uppercase;">Secured Access Only</p>
+  </div>
+</div>
+
+<!-- ==================== DASHBOARD ==================== -->
+<div id="dashboardScreen" class="screen flex-col items-center px-4 py-8 md:py-16">
+  <div class="w-full max-w-4xl">
+    <!-- Header -->
+    <div class="text-center mb-12 fade-in">
+      <div class="inline-flex items-center gap-2 mb-4 px-4 py-2 rounded-full" style="background:var(--accent-dim); border:1px solid rgba(212,175,55,0.15);">
+        <iconify-icon icon="ri:shield-check-line" width="16" style="color:var(--accent);"></iconify-icon>
+        <span class="text-xs font-semibold" style="color:var(--accent); letter-spacing:0.1em; text-transform:uppercase;">Verified Access</span>
+      </div>
+      <h1 style="font-family:var(--font-display); font-size:clamp(2rem,5vw,3rem); font-weight:700; letter-spacing:-0.02em; line-height:1.1;" class="mb-3">
+        Welcome to <span style="color:var(--accent);">RIAD</span>
+      </h1>
+      <p style="color:var(--text-muted); font-size:0.95rem;">Select a section to explore</p>
+    </div>
+
+    <!-- 4 Option Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <!-- Card 1: RIAD FROM -->
+      <div class="option-card" onclick="openSection('riad')" style="animation:slideUp 0.6s var(--ease) 0.1s both;">
+        <div class="flex items-start justify-between mb-6 relative z-10">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background:var(--accent-dim);">
+            <iconify-icon icon="ri:file-list-3-line" width="24" style="color:var(--accent);"></iconify-icon>
+          </div>
+          <span class="counter-badge">50</span>
+        </div>
+        <h3 style="font-family:var(--font-display); font-size:1.3rem; font-weight:700; letter-spacing:-0.01em;" class="mb-2 relative z-10">RIAD FROM</h3>
+        <p class="text-sm relative z-10" style="color:var(--text-muted);">50 premium business prompts for growth, strategy & marketing</p>
+        <div class="mt-5 flex items-center gap-2 text-sm font-semibold relative z-10" style="color:var(--accent);">
+          Explore <iconify-icon icon="ri:arrow-right-line" width="16"></iconify-icon>
+        </div>
+      </div>
+
+      <!-- Card 2: ALL CHATGPT PROMPT -->
+      <div class="option-card" onclick="openSection('chatgpt')" style="animation:slideUp 0.6s var(--ease) 0.2s both;">
+        <div class="flex items-start justify-between mb-6 relative z-10">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background:rgba(56,189,248,0.1);">
+            <iconify-icon icon="ri:chat-smile-2-line" width="24" style="color:#38bdf8;"></iconify-icon>
+          </div>
+          <span class="counter-badge" style="background:rgba(56,189,248,0.1); color:#38bdf8;">100</span>
+        </div>
+        <h3 style="font-family:var(--font-display); font-size:1.3rem; font-weight:700; letter-spacing:-0.01em;" class="mb-2 relative z-10">ALL CHATGPT PROMPT</h3>
+        <p class="text-sm relative z-10" style="color:var(--text-muted);">100 small & powerful ChatGPT prompts for everyday use</p>
+        <div class="mt-5 flex items-center gap-2 text-sm font-semibold relative z-10" style="color:#38bdf8;">
+          Explore <iconify-icon icon="ri:arrow-right-line" width="16"></iconify-icon>
+        </div>
+      </div>
+
+      <!-- Card 3: OPEN CO -->
+      <div class="option-card" onclick="openSection('car1')" style="animation:slideUp 0.6s var(--ease) 0.3s both;">
+        <div class="flex items-start justify-between mb-6 relative z-10">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background:rgba(168,85,247,0.1);">
+            <iconify-icon icon="ri:car-line" width="24" style="color:#a855f7;"></iconify-icon>
+          </div>
+          <span class="counter-badge" style="background:rgba(168,85,247,0.1); color:#a855f7;">3D</span>
+        </div>
+        <h3 style="font-family:var(--font-display); font-size:1.3rem; font-weight:700; letter-spacing:-0.01em;" class="mb-2 relative z-10">OPEN CO</h3>
+        <p class="text-sm relative z-10" style="color:var(--text-muted);">Interactive 3D car model viewer — rotate, zoom & explore</p>
+        <div class="mt-5 flex items-center gap-2 text-sm font-semibold relative z-10" style="color:#a855f7;">
+          Launch <iconify-icon icon="ri:arrow-right-line" width="16"></iconify-icon>
+        </div>
+      </div>
+
+      <!-- Card 4: HI CLICK -->
+      <div class="option-card card-glow" onclick="openSection('car2')" style="animation:slideUp 0.6s var(--ease) 0.4s both;">
+        <div class="flex items-start justify-between mb-6 relative z-10">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background:rgba(244,63,94,0.1);">
+            <iconify-icon icon="ri:steering-2-line" width="24" style="color:#f43f5e;"></iconify-icon>
+          </div>
+          <span class="counter-badge" style="background:rgba(244,63,94,0.1); color:#f43f5e;">3D</span>
+        </div>
+        <h3 style="font-family:var(--font-display); font-size:1.3rem; font-weight:700; letter-spacing:-0.01em;" class="mb-2 relative z-10">HI CLICK</h3>
+        <p class="text-sm relative z-10" style="color:var(--text-muted);">Another stunning 3D car experience — click to reveal</p>
+        <div class="mt-5 flex items-center gap-2 text-sm font-semibold relative z-10" style="color:#f43f5e;">
+          Launch <iconify-icon icon="ri:arrow-right-line" width="16"></iconify-icon>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center mt-16">
+      <button onclick="logout()" class="btn-ghost">
+        <iconify-icon icon="ri:logout-box-r-line" width="14" class="mr-1"></iconify-icon> Lock Screen
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== RIAD FROM (50 Prompts) ==================== -->
+<div id="riadScreen" class="screen flex-col px-4 py-6 md:py-10">
+  <div class="w-full max-w-3xl mx-auto">
+    <button class="back-btn mb-6" onclick="goBack()">
+      <iconify-icon icon="ri:arrow-left-line" width="16"></iconify-icon> Back to Hub
+    </button>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div>
+        <h2 style="font-family:var(--font-display); font-size:1.5rem; font-weight:700;" class="mb-1">RIAD FROM</h2>
+        <p class="text-sm" style="color:var(--text-muted);">50 premium business prompts</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="counter-badge">50 prompts</span>
+        <button onclick="copyAllPrompts('riad')" class="btn-ghost text-xs py-2 px-3">
+          <iconify-icon icon="ri:file-copy-line" width="14" class="mr-1"></iconify-icon> Copy All
+        </button>
+      </div>
+    </div>
+    <input type="text" class="search-box mb-5" placeholder="Search prompts..." oninput="filterPrompts('riad', this.value)">
+    <div id="riadList" class="space-y-3"></div>
+  </div>
+</div>
+
+<!-- ==================== ALL CHATGPT PROMPT (100 Prompts) ==================== -->
+<div id="chatgptScreen" class="screen flex-col px-4 py-6 md:py-10">
+  <div class="w-full max-w-3xl mx-auto">
+    <button class="back-btn mb-6" onclick="goBack()">
+      <iconify-icon icon="ri:arrow-left-line" width="16"></iconify-icon> Back to Hub
+    </button>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div>
+        <h2 style="font-family:var(--font-display); font-size:1.5rem; font-weight:700;" class="mb-1">ALL CHATGPT PROMPT</h2>
+        <p class="text-sm" style="color:var(--text-muted);">100 small & powerful prompts</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="counter-badge" style="background:rgba(56,189,248,0.1); color:#38bdf8;">100 prompts</span>
+        <button onclick="copyAllPrompts('chatgpt')" class="btn-ghost text-xs py-2 px-3">
+          <iconify-icon icon="ri:file-copy-line" width="14" class="mr-1"></iconify-icon> Copy All
+        </button>
+      </div>
+    </div>
+    <input type="text" class="search-box mb-5" placeholder="Search prompts..." oninput="filterPrompts('chatgpt', this.value)">
+    <div id="chatgptList" class="space-y-3"></div>
+  </div>
+</div>
+
+<!-- ==================== 3D CAR SCREEN ==================== -->
+<div id="carScreen" class="screen flex-col px-4 py-6 md:py-10">
+  <div class="w-full max-w-5xl mx-auto flex-1 flex flex-col">
+    <button class="back-btn mb-6" onclick="goBack()">
+      <iconify-icon icon="ri:arrow-left-line" width="16"></iconify-icon> Back to Hub
+    </button>
+    <div class="flex items-center justify-between mb-5">
+      <div>
+        <h2 id="carTitle" style="font-family:var(--font-display); font-size:1.5rem; font-weight:700;" class="mb-1">3D Car Viewer</h2>
+        <p class="text-sm" style="color:var(--text-muted);">Drag to rotate · Scroll to zoom · Right-click to pan</p>
+      </div>
+      <div id="carBadge" class="counter-badge">3D</div>
+    </div>
+    <div class="flex-1 min-h-[400px] md:min-h-[500px] rounded-2xl overflow-hidden relative" style="background:var(--surface); border:1px solid var(--border);">
+      <canvas id="carCanvas"></canvas>
+      <div class="absolute bottom-4 left-4 flex gap-2">
+        <button onclick="resetCarCamera()" class="btn-ghost text-xs py-2 px-3">
+          <iconify-icon icon="ri:restart-line" width="14" class="mr-1"></iconify-icon> Reset View
+        </button>
+        <button onclick="toggleCarColor()" class="btn-ghost text-xs py-2 px-3">
+          <iconify-icon icon="ri:palette-line" width="14" class="mr-1"></iconify-icon> Change Color
+        </button>
+        <button onclick="toggleAutoRotate()" class="btn-ghost text-xs py-2 px-3" id="rotateBtn">
+          <iconify-icon icon="ri:refresh-line" width="14" class="mr-1"></iconify-icon> Auto Rotate
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"><span id="toastText"></span></div>
+
+<!-- ==================== REGULAR JS ==================== -->
+<script>
+// ===== PASSWORD =====
+const input = document.getElementById('passwordInput');
+input.addEventListener('keydown', e => { if(e.key==='Enter') checkPassword(); });
+
+function checkPassword() {
+  const val = document.getElementById('passwordInput').value;
+  if(val === '123') {
+    showScreen('dashboardScreen');
+    document.getElementById('passwordInput').value = '';
+    document.getElementById('passwordError').style.display = 'none';
+  } else {
+    document.getElementById('passwordWrapper').classList.add('shake');
+    document.getElementById('passwordInput').classList.add('error');
+    document.getElementById('passwordError').style.display = 'block';
+    setTimeout(() => {
+      document.getElementById('passwordWrapper').classList.remove('shake');
+      document.getElementById('passwordInput').classList.remove('error');
+    }, 600);
+  }
+}
+
+function logout() { showScreen('passwordScreen'); }
+
+// ===== SCREENS =====
+let currentScreen = 'passwordScreen';
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  currentScreen = id;
+  window.scrollTo(0,0);
+}
+
+let screenHistory = [];
+function openSection(section) {
+  screenHistory.push(currentScreen);
+  if(section==='riad') { showScreen('riadScreen'); }
+  else if(section==='chatgpt') { showScreen('chatgptScreen'); }
+  else if(section==='car1') { initCar('gold'); showScreen('carScreen'); }
+  else if(section==='car2') { initCar('red'); showScreen('carScreen'); }
+}
+
+function goBack() {
+  if(screenHistory.length) {
+    const prev = screenHistory.pop();
+    showScreen(prev);
+    if(prev !== 'carScreen' && window.carCleanup) { window.carCleanup(); }
+  } else {
+    showScreen('dashboardScreen');
+  }
+}
+
+// ===== TOAST =====
+function showToast(text) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastText').textContent = text;
+  t.className = 'toast show';
+  clearTimeout(t._t);
+  t._t = setTimeout(() => { t.className = 'toast hide'; setTimeout(()=>{ t.className='toast'; },300); }, 2500);
+}
+
+// ===== COPY =====
+function copyPrompt(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard ✓')).catch(() => showToast('Copy failed'));
+}
+
+function copyAllPrompts(type) {
+  const data = type==='riad' ? riadPrompts : chatgptPrompts;
+  const all = data.map((p,i) => `${i+1}. ${p}`).join('\n\n');
+  navigator.clipboard.writeText(all).then(() => showToast('All prompts copied!')).catch(() => showToast('Copy failed'));
+}
+
+// ===== RENDER PROMPTS =====
+function renderPrompts(type) {
+  const data = type==='riad' ? riadPrompts : chatgptPrompts;
+  const container = document.getElementById(type+'List');
+  container.innerHTML = '';
+  data.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'prompt-item';
+    div.setAttribute('data-text', p.toLowerCase());
+    div.innerHTML = `
+      <div class="flex items-start gap-3">
+        <span class="text-xs font-bold mt-0.5 flex-shrink-0" style="color:var(--text-muted); min-width:24px;">${String(i+1).padStart(2,'0')}</span>
+        <p class="text-sm flex-1" style="color:var(--text-main); line-height:1.6;">${p}</p>
+        <button class="copy-btn flex-shrink-0 p-1.5 rounded-lg hover:bg-white/10 transition-colors" onclick="event.stopPropagation(); copyPrompt(riadPrompts[${i}] || chatgptPrompts[${i}])" title="Copy">
+          <iconify-icon icon="ri:file-copy-line" width="16" style="color:var(--text-muted);"></iconify-icon>
+        </button>
+      </div>
+    `;
+    div.addEventListener('click', () => copyPrompt(type==='riad' ? riadPrompts[i] : chatgptPrompts[i]));
+    container.appendChild(div);
+  });
+}
+
+function filterPrompts(type, query) {
+  const items = document.getElementById(type+'List').children;
+  const q = query.toLowerCase();
+  Array.from(items).forEach(item => {
+    item.style.display = item.getAttribute('data-text').includes(q) ? '' : 'none';
+  });
+}
+
+// ===== 50 BUSINESS PROMPTS =====
+const riadPrompts = [
+  "Create a complete business plan for a SaaS startup targeting small businesses, including market analysis, revenue model, and 3-year financial projections.",
+  "Write a compelling elevator pitch for an AI-powered marketing tool that can be delivered in under 30 seconds.",
+  "Generate a detailed SWOT analysis for a boutique coffee chain looking to expand to 5 new locations.",
+  "Design a customer acquisition strategy for a B2B fintech startup with a monthly budget of $10,000.",
+  "Create a content marketing calendar for the next 90 days focused on building thought leadership in the cybersecurity space.",
+  "Write a persuasive sales email sequence (5 emails) for selling enterprise software to Fortune 500 companies.",
+  "Develop a pricing strategy for a subscription-based design tool competing with Canva and Adobe.",
+  "Generate 10 unique value propositions for a sustainable fashion brand entering a crowded market.",
+  "Create a competitive analysis framework for a new food delivery app entering a market dominated by Uber Eats and DoorDash.",
+  "Write a detailed guide on how to build and scale a remote team from 5 to 50 employees in 12 months.",
+  "Design a referral program that can increase user acquisition by 30% for a mobile banking app.",
+  "Create a crisis communication plan template for a tech company facing a data breach.",
+  "Generate a LinkedIn thought leadership content strategy for a CEO in the renewable energy sector.",
+  "Write a comprehensive go-to-market strategy for launching a new health & wellness product in the US market.",
+  "Develop a customer retention strategy that reduces churn by 25% for a streaming service.",
+  "Create an investor pitch deck outline (15 slides) for a Series A startup in the EdTech space.",
+  "Write 5 different versions of a landing page headline for a productivity app, each targeting a different customer persona.",
+  "Design a social media strategy for a luxury real estate agency targeting high-net-worth individuals.",
+  "Generate a detailed market research framework for evaluating the viability of a new pet care subscription box.",
+  "Create a brand positioning statement and messaging hierarchy for a premium skincare line.",
+  "Write a cold outreach script for booking meetings with VP-level decision makers at mid-market companies.",
+  "Develop a product launch checklist covering pre-launch, launch day, and post-launch activities.",
+  "Create an email nurture sequence (7 emails) for converting free trial users to paid subscribers.",
+  "Generate a detailed SEO strategy for a local service business to rank #1 on Google Maps.",
+  "Write a business case proposal for implementing AI automation in a manufacturing company.",
+  "Design a partnership strategy for a travel startup looking to collaborate with airlines and hotels.",
+  "Create a user onboarding flow that increases activation rate by 40% for a project management tool.",
+  "Write a grant proposal template for a non-profit organization seeking $100K in funding.",
+  "Develop a market entry strategy for a European SaaS company expanding into the Asian market.",
+  "Create a customer feedback system that collects, analyzes, and acts on user insights systematically.",
+  "Generate a PR strategy for launching a consumer electronics product at CES.",
+  "Write a detailed operations manual outline for a franchise business with 10+ locations.",
+  "Design a loyalty program that increases customer lifetime value by 35% for an e-commerce brand.",
+  "Create a hiring playbook for recruiting senior engineering talent in a competitive market.",
+  "Write a proposal for a strategic partnership between a fintech startup and a traditional bank.",
+  "Develop a supply chain optimization plan for a D2C apparel brand scaling to $10M in revenue.",
+  "Generate a detailed competitor profiling template that goes beyond basic feature comparison.",
+  "Create a webinar funnel strategy from promotion to post-event follow-up that generates qualified leads.",
+  "Write a business model canvas for a peer-to-peer car sharing platform in a mid-sized city.",
+  "Design an influencer marketing campaign brief for a beauty brand launching a new product line.",
+  "Create a financial modeling template for a subscription business with multiple tiers.",
+  "Write a change management communication plan for a company undergoing digital transformation.",
+  "Develop a community building strategy for a developer tools startup.",
+  "Generate a detailed A/B testing roadmap for optimizing an e-commerce checkout flow.",
+  "Create a vendor evaluation scorecard for selecting a cloud infrastructure provider.",
+  "Write a persuasive case study template that showcases ROI and drives new business inquiries.",
+  "Design a micro-influencer strategy for a food and beverage brand with a $5K monthly budget.",
+  "Create a data-driven decision framework for prioritizing product features using RICE scoring.",
+  "Write an executive summary template for a business proposal that gets decision makers to say yes.",
+  "Develop a post-mortem analysis template for failed projects that turns mistakes into learning opportunities.",
+  "Generate a comprehensive brand guidelines document outline for a modern tech company."
+];
+
+// ===== 100 SMALL PROMPTS =====
+const chatgptPrompts = [
+  "Summarize this in 3 bullet points: [paste text]",
+  "Rewrite this to sound more professional: [paste text]",
+  "Make this shorter without losing meaning: [paste text]",
+  "Explain [topic] like I'm 10 years old",
+  "Give me 5 blog post ideas about [topic]",
+  "Write a professional email declining a meeting",
+  "Convert this passive voice to active voice: [paste text]",
+  "Create a pros and cons list for [decision]",
+  "Write a thank you email after a job interview",
+  "Give me 10 hashtag suggestions for [topic]",
+  "Fix the grammar in this: [paste text]",
+  "Write a product description for [product]",
+  "Create a daily schedule for a [profession]",
+  "Summarize the key takeaways from: [paste text]",
+  "Write a cold DM to [person type] about [offer]",
+  "Turn this into a step-by-step guide: [paste text]",
+  "Write a catchy subject line for an email about [topic]",
+  "Give me 5 alternative word choices for [word]",
+  "Create a checklist for [task/project]",
+  "Write a LinkedIn post about [achievement/topic]",
+  "Explain the difference between [concept A] and [concept B]",
+  "Write a 1-minute script for a video about [topic]",
+  "Create a FAQ section for [product/service]",
+  "Give me 3 hook ideas for a presentation about [topic]",
+  "Write a follow-up email after no response",
+  "Turn this paragraph into bullet points: [paste text]",
+  "Write a professional out-of-office message",
+  "Create a bio for [platform] about [person/brand]",
+  "Give me 5 call-to-action ideas for [page type]",
+  "Write a concise project brief for [project type]",
+  "Explain [complex topic] in one sentence",
+  "Create a comparison table for [product A] vs [product B]",
+  "Write an apology email to a customer about [issue]",
+  "Give me 10 content ideas for [niche] Instagram",
+  "Turn this formal text into casual language: [paste text]",
+  "Write a newsletter subject line that gets high open rates about [topic]",
+  "Create a simple workflow for [process]",
+  "Write a review for [product] highlighting [feature]",
+  "Give me 5 opening lines for a speech about [topic]",
+  "Create a meeting agenda for [meeting type]",
+  "Write a persuasive argument for [position]",
+  "Turn this list into a paragraph: [paste list]",
+  "Give me headline ideas for an article about [topic]",
+  "Write a professional Slack message about [update]",
+  "Create a decision tree for [decision]",
+  "Write an intro paragraph for a blog post about [topic]",
+  "Give me 3 ways to improve [thing]",
+  "Write a feedback message that's constructive, not harsh",
+  "Create a simple template for [document type]",
+  "Write a caption for this photo: [describe photo]",
+  "Give me metaphor ideas to explain [concept]",
+  "Write a re-engagement email for inactive users",
+  "Create a priority matrix for these tasks: [list tasks]",
+  "Write a script for a 30-second ad about [product]",
+  "Give me transition words to improve this: [paste text]",
+  "Write a cancellation email that leaves the door open",
+  "Create a timeline for [project] with milestones",
+  "Write an announcement about [news/update]",
+  "Give me title ideas for a YouTube video about [topic]",
+  "Write this in a more confident tone: [paste text]",
+  "Create a scoring system to evaluate [thing]",
+  "Write a welcome message for new users/customers",
+  "Give me 5 pain points of [target audience]",
+  "Write a proposal summary for [project]",
+  "Create a before/after narrative for [transformation]",
+  "Write this in past tense: [paste text]",
+  "Give me quote ideas about [theme]",
+  "Write a reminder email that's polite, not pushy",
+  "Create a profile description for [profession]",
+  "Write a conclusion paragraph for [topic]",
+  "Give me objections prospects might have about [product] and how to handle them",
+  "Write a testimonial request email",
+  "Create a naming brainstorm list for [project/brand]",
+  "Write a polite decline email for [invitation/offer]",
+  "Give me 5 tips for [goal]",
+  "Write a social proof paragraph using these stats: [data]",
+  "Create a risk assessment for [project/decision]",
+  "Write a sponsorship pitch for [event/brand]",
+  "Give me icebreaker questions for [setting]",
+  "Write a mission statement for [business type]",
+  "Create a onboarding email sequence outline",
+  "Write a persuasive paragraph about [benefit]",
+  "Give me hook ideas for a reel about [topic]",
+  "Write an agenda item description for [topic]",
+  "Create a brand voice guide for [industry]",
+  "Write a quick update message for the team about [status]",
+  "Give me analogies to explain [technical concept]",
+  "Write a launch announcement for [product/feature]",
+  "Create a weekly report template for [role]",
+  "Write a motivational message for the team",
+  "Give me 3 rephrased versions of: [paste text]",
+  "Write a partnership proposal email",
+  "Create a troubleshooting guide for [common issue]",
+  "Write a respectful pushback email to [request]",
+  "Give me tagline ideas for [brand/product]",
+  "Write a brief for a designer about [project]",
+  "Create a survey question set for [research goal]",
+  "Write an escalation email about [urgent issue]",
+  "Give me opening sentence ideas for [content type]",
+  "Write a policy summary that's easy to understand",
+  "Create a referral request message",
+  "Write a year-in-review LinkedIn post",
+  "Give me 3 different tones for this message: [paste text]",
+  "Write a quick-win strategy for [goal]",
+  "Create a definition of [term] in simple words",
+  "Write a sign-off line for [email type]",
+  "Give me content repurposing ideas for [piece of content]",
+  "Write a milestone celebration message",
+  "Create a simple SOP for [recurring task]"
+];
+
+// INIT RENDER
+renderPrompts('riad');
+renderPrompts('chatgpt');
+</script>
+
+<!-- ==================== THREE.JS 3D CAR ==================== -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+let scene, camera, renderer, controls, carGroup;
+let autoRotate = false;
+let currentColorScheme = 'gold';
+let animId = null;
+
+const colorSchemes = {
+  gold: { body: 0xD4AF37, accent: 0x1a1a1a, light: 0xfff4d4, ground: 0x111111 },
+  red: { body: 0xf43f5e, accent: 0x1a1a1a, light: 0xffd4d4, ground: 0x111111 },
+  blue: { body: 0x3b82f6, accent: 0x1a1a1a, light: 0xd4e8ff, ground: 0x111111 },
+  purple: { body: 0xa855f7, accent: 0x1a1a1a, light: 0xe8d4ff, ground: 0x111111 },
+  white: { body: 0xeeeeee, accent: 0x222222, light: 0xffffff, ground: 0x111111 },
+  green: { body: 0x22c55e, accent: 0x1a1a1a, light: 0xd4ffe4, ground: 0x111111 },
+};
+const schemeKeys = Object.keys(colorSchemes);
+
+function buildCar(scheme) {
+  const group = new THREE.Group();
+  const colors = colorSchemes[scheme];
+  const bodyMat = new THREE.MeshStandardMaterial({ color: colors.body, metalness: 0.85, roughness: 0.15 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: colors.accent, metalness: 0.5, roughness: 0.4 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x88ccff, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.35 });
+  const lightMat = new THREE.MeshStandardMaterial({ color: colors.light, emissive: colors.light, emissiveIntensity: 0.8 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff0000, emissiveIntensity: 0.5 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 1, roughness: 0.05 });
+
+  // Main body (lower)
+  const bodyLower = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.7, 1.8), bodyMat);
+  bodyLower.position.y = 0.55;
+  bodyLower.castShadow = true;
+  group.add(bodyLower);
+
+  // Body upper (cabin)
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 1.7), bodyMat);
+  cabin.position.set(-0.2, 1.25, 0);
+  cabin.castShadow = true;
+  group.add(cabin);
+
+  // Hood slope
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.15, 1.75), bodyMat);
+  hood.position.set(1.2, 0.95, 0);
+  hood.rotation.z = -0.15;
+  group.add(hood);
+
+  // Trunk slope
+  const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.15, 1.7), bodyMat);
+  trunk.position.set(-1.5, 0.95, 0);
+  trunk.rotation.z = 0.2;
+  group.add(trunk);
+
+  // Windshield
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.65, 1.6), glassMat);
+  windshield.position.set(0.88, 1.22, 0);
+  windshield.rotation.z = 0.55;
+  group.add(windshield);
+
+  // Rear window
+  const rearWin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.55, 1.55), glassMat);
+  rearWin.position.set(-1.28, 1.2, 0);
+  rearWin.rotation.z = -0.5;
+  group.add(rearWin);
+
+  // Side windows
+  [-0.86, 0.86].forEach(z => {
+    const sideWin = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.45, 0.04), glassMat);
+    sideWin.position.set(-0.2, 1.28, z);
+    group.add(sideWin);
+  });
+
+  // Headlights
+  [-0.65, 0.65].forEach(z => {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.2, 0.35), lightMat);
+    hl.position.set(2.12, 0.6, z);
+    group.add(hl);
+  });
+
+  // Tail lights
+  [-0.65, 0.65].forEach(z => {
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.2, 0.35), tailMat);
+    tl.position.set(-2.12, 0.6, z);
+    group.add(tl);
+  });
+
+  // Bumper front
+  const fBumper = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.3, 1.85), darkMat);
+  fBumper.position.set(2.12, 0.35, 0);
+  group.add(fBumper);
+
+  // Bumper rear
+  const rBumper = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.3, 1.85), darkMat);
+  rBumper.position.set(-2.12, 0.35, 0);
+  group.add(rBumper);
+
+  // Grille
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.25, 1.2), chromeMat);
+  grille.position.set(2.18, 0.55, 0);
+  group.add(grille);
+
+  // Wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 24);
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9 });
+  const rimGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.23, 8);
+  const wheelPositions = [
+    [1.3, 0.32, 0.95], [1.3, 0.32, -0.95],
+    [-1.3, 0.32, 0.95], [-1.3, 0.32, -0.95]
+  ];
+  wheelPositions.forEach(pos => {
+    const wheel = new THREE.Mesh(wheelGeo, tireMat);
+    wheel.position.set(...pos);
+    wheel.rotation.x = Math.PI / 2;
+    wheel.castShadow = true;
+    group.add(wheel);
+
+    const rim = new THREE.Mesh(rimGeo, chromeMat);
+    rim.position.set(...pos);
+    rim.rotation.x = Math.PI / 2;
+    group.add(rim);
+  });
+
+  // Side mirrors
+  [-1.0, 1.0].forEach(z => {
+    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 0.08), darkMat);
+    mirror.position.set(0.6, 1.05, z);
+    group.add(mirror);
+  });
+
+  // Roof rails
+  [-0.75, 0.75].forEach(z => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.04, 0.04), chromeMat);
+    rail.position.set(-0.2, 1.62, z);
+    group.add(rail);
+  });
+
+  // Door lines
+  [-0.86, 0.86].forEach(z => {
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.55, 0.01), darkMat);
+    line.position.set(0.4, 0.65, z * 1.002);
+    group.add(line);
+  });
+
+  // Underbody glow
+  const glowGeo = new THREE.PlaneGeometry(4.0, 1.6);
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: colors.body,
+    transparent: true,
+    opacity: 0.08,
+    side: THREE.DoubleSide
+  });
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = 0.05;
+  group.add(glow);
+
+  return group;
+}
+
+function initScene(scheme) {
+  const canvas = document.getElementById('carCanvas');
+  const container = canvas.parentElement;
+
+  // Cleanup old
+  if (renderer) {
+    cancelAnimationFrame(animId);
+    renderer.dispose();
+    scene = null;
+  }
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x0a0a0a, 8, 20);
+
+  camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+  camera.position.set(5, 3, 6);
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+
+  // Controls
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI / 2.05;
+  controls.minDistance = 4;
+  controls.maxDistance = 14;
+  controls.autoRotate = autoRotate;
+  controls.autoRotateSpeed = 1.5;
+  controls.target.set(0, 0.7, 0);
+
+  // Lights
+  const ambient = new THREE.AmbientLight(0xffffff, 0.3);
+  scene.add(ambient);
+
+  const mainLight = new THREE.DirectionalLight(0xffffff, 1.5);
+  mainLight.position.set(5, 8, 5);
+  mainLight.castShadow = true;
+  mainLight.shadow.mapSize.set(2048, 2048);
+  mainLight.shadow.camera.near = 0.5;
+  mainLight.shadow.camera.far = 25;
+  mainLight.shadow.camera.left = -8;
+  mainLight.shadow.camera.right = 8;
+  mainLight.shadow.camera.top = 8;
+  mainLight.shadow.camera.bottom = -8;
+  scene.add(mainLight);
+
+  const fillLight = new THREE.DirectionalLight(colorSchemes[scheme].body, 0.4);
+  fillLight.position.set(-5, 3, -3);
+  scene.add(fillLight);
+
+  const rimLight = new THREE.PointLight(0xffffff, 0.6, 15);
+  rimLight.position.set(-3, 5, 5);
+  scene.add(rimLight);
+
+  // Ground
+  const groundGeo = new THREE.PlaneGeometry(30, 30);
+  const groundMat = new THREE.MeshStandardMaterial({ color: colorSchemes[scheme].ground, roughness: 0.95, metalness: 0 });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Grid
+  const gridHelper = new THREE.GridHelper(20, 40, 0x222222, 0x181818);
+  gridHelper.position.y = 0.01;
+  scene.add(gridHelper);
+
+  // Car
+  carGroup = buildCar(scheme);
+  scene.add(carGroup);
+
+  // Particles
+  const particleCount = 200;
+  const pGeo = new THREE.BufferGeometry();
+  const pPos = new Float32Array(particleCount * 3);
+  for (let i = 0; i < particleCount; i++) {
+    pPos[i*3] = (Math.random() - 0.5) * 16;
+    pPos[i*3+1] = Math.random() * 6;
+    pPos[i*3+2] = (Math.random() - 0.5) * 16;
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  const pMat = new THREE.PointsMaterial({ color: colorSchemes[scheme].body, size: 0.03, transparent: true, opacity: 0.5 });
+  const particles = new THREE.Points(pGeo, pMat);
+  scene.add(particles);
+
+  // Animate
+  function animate() {
+    animId = requestAnimationFrame(animate);
+    controls.update();
+    // Subtle floating
+    if (carGroup) carGroup.position.y = Math.sin(Date.now() * 0.001) * 0.03;
+    // Rotate particles
+    particles.rotation.y += 0.0003;
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // Resize
+  const ro = new ResizeObserver(() => {
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  });
+  ro.observe(container);
+
+  window.carCleanup = () => {
+    cancelAnimationFrame(animId);
+    ro.disconnect();
+    renderer.dispose();
+    controls.dispose();
+  };
+}
+
+// Expose globals
+window.initCar = function(scheme) {
+  currentColorScheme = scheme;
+  const titles = { gold: 'OPEN CO — 3D Car Viewer', red: 'HI CLICK — 3D Car Viewer' };
+  const badges = { gold: 'OPEN CO', red: 'HI CLICK' };
+  const badgeColors = {
+    gold: 'background:var(--accent-dim);color:var(--accent)',
+    red: 'background:rgba(244,63,94,0.1);color:#f43f5e'
+  };
+  document.getElementById('carTitle').textContent = titles[scheme] || '3D Car Viewer';
+  const badge = document.getElementById('carBadge');
+  badge.textContent = badges[scheme] || '3D';
+  badge.setAttribute('style', badgeColors[scheme] || '');
+
+  setTimeout(() => initScene(scheme), 100);
+};
+
+window.resetCarCamera = function() {
+  if (!controls || !camera) return;
+  camera.position.set(5, 3, 6);
+  controls.target.set(0, 0.7, 0);
+  controls.update();
+};
+
+window.toggleCarColor = function() {
+  const idx = schemeKeys.indexOf(currentColorScheme);
+  currentColorScheme = schemeKeys[(idx + 1) % schemeKeys.length];
+  initScene(currentColorScheme);
+  showToast('Color changed to ' + currentColorScheme);
+};
+
+window.toggleAutoRotate = function() {
+  autoRotate = !autoRotate;
+  if (controls) controls.autoRotate = autoRotate;
+  const btn = document.getElementById('rotateBtn');
+  btn.style.borderColor = autoRotate ? 'var(--accent)' : '';
+  btn.style.color = autoRotate ? 'var(--accent)' : '';
+  showToast(autoRotate ? 'Auto rotate ON' : 'Auto rotate OFF');
+};
+</script>
+
+</body>
+</html>
